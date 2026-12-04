@@ -51,11 +51,10 @@
 		"SkinAddFooterLinks": "main",
 		"HtmlCacheUpdaterAppendUrls": "main",
 		"ImageBeforeProduceHTML": "main",
+		"LinkTargetIsAlwaysKnownBatch": "main",
 		"MediaWikiServices": "main",
 		"SelfLinkBegin": "main",
 		"SidebarBeforeOutput": "main",
-		"TitleIsAlwaysKnown": "main",
-		"UploadForm:getInitialPageText": "main",
 		"WantedPages::getQueryInfo": "main",
 		"GetLocalURL": "main"
 	},

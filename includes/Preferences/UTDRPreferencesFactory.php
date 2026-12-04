@@ -2,7 +2,6 @@
 
 namespace MediaWiki\Extension\UTDRTweaks\Preferences;
 
-use MediaWiki\Config\ServiceOptions;
 use MediaWiki\Context\IContextSource;
 use MediaWiki\Preferences\DefaultPreferencesFactory;
 use MediaWiki\User\User;

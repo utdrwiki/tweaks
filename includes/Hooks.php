@@ -2,16 +2,21 @@
 namespace MediaWiki\Extension\UTDRTweaks;
 
 use MediaWiki\Auth\AuthManager;
-use MediaWiki\Config\Config;
+use MediaWiki\Cache\Hook\HtmlCacheUpdaterAppendUrlsHook;
 use MediaWiki\Config\ServiceOptions;
 use MediaWiki\Content\Content;
 use MediaWiki\Context\IContextSource;
 use MediaWiki\Extension\AbuseFilter\FilterUser;
+use MediaWiki\Extension\Notifications\Hooks\BeforeCreateEchoEventHook;
 use MediaWiki\Extension\UTDRTweaks\Interwiki\UTDRInterwikiLookup;
 use MediaWiki\Extension\UTDRTweaks\Preferences\UTDRPreferencesFactory;
 use MediaWiki\FileRepo\File\File;
-use MediaWiki\Hook\CanonicalNamespacesHook;
+use MediaWiki\Hook\EditFilterMergedContentHook;
+use MediaWiki\Hook\GetLocalURLHook;
 use MediaWiki\Hook\ImageBeforeProduceHTMLHook;
+use MediaWiki\Hook\LinkTargetIsAlwaysKnownBatchHook;
+use MediaWiki\Hook\MediaWikiServicesHook;
+use MediaWiki\Hook\SelfLinkBeginHook;
 use MediaWiki\Html\Html;
 use MediaWiki\Interwiki\ClassicInterwikiLookup;
 use MediaWiki\Interwiki\InterwikiLookup;
@@ -19,15 +24,32 @@ use MediaWiki\MediaWikiServices;
 use MediaWiki\Parser\Parser;
 use MediaWiki\Preferences\DefaultPreferencesFactory;
 use MediaWiki\Preferences\PreferencesFactory;
+use MediaWiki\Skin\Hook\SidebarBeforeOutputHook;
+use MediaWiki\Skin\Hook\SkinAddFooterLinksHook;
 use MediaWiki\Skin\Skin;
+use MediaWiki\SpecialPage\Hook\AuthChangeFormFieldsHook;
+use MediaWiki\Specials\Hook\WantedPages__getQueryInfoHook;
 use MediaWiki\Status\Status;
+use MediaWiki\Title\Hook\CanonicalNamespacesHook;
 use MediaWiki\Title\Title;
 use MediaWiki\User\User;
 use MediaWiki\WikiMap\WikiMap;
+use function in_array;
 
 class Hooks implements
+	AuthChangeFormFieldsHook,
+	BeforeCreateEchoEventHook,
 	CanonicalNamespacesHook,
-	ImageBeforeProduceHTMLHook
+	EditFilterMergedContentHook,
+	GetLocalURLHook,
+	HtmlCacheUpdaterAppendUrlsHook,
+	ImageBeforeProduceHTMLHook,
+	LinkTargetIsAlwaysKnownBatchHook,
+	MediaWikiServicesHook,
+	SelfLinkBeginHook,
+	SidebarBeforeOutputHook,
+	SkinAddFooterLinksHook,
+	WantedPages__getQueryInfoHook
 {
 	private const CAPTION_REQUIRED_MEDIA_TYPES = [
 		MEDIATYPE_BITMAP,
@@ -127,14 +149,14 @@ class Hooks implements
 	/**
 	 * Changes the selflink to a span instead of a link, since it's not actually
 	 * a link.
-	 * @param \MediaWiki\Title\Title $nt Title object that the link leads to
+	 * @param Title $nt Title object that the link leads to
 	 * @param mixed $html HTML output of the link
 	 * @param mixed $trail Trailing HTML
 	 * @param mixed $prefix Prefix HTML
 	 * @param mixed $ret Return value
 	 * @return bool False to stop processing
 	 */
-	public static function onSelfLinkBegin( Title $nt, &$html, &$trail, &$prefix, &$ret ): bool {
+	public static function onSelfLinkBegin( $nt, &$html, &$trail, &$prefix, &$ret ): bool {
 		$ret = Html::rawElement( 'span', [
 			'class' => 'mw-selflink selflink'
 		], $prefix . $html ) . $trail;
@@ -145,13 +167,16 @@ class Hooks implements
 	/**
 	 * Marks user pages and talk pages as always known, so that they show up
 	 * as blue links instead of red links.
-	 * @param \MediaWiki\Title\Title $title Title object that is being checked
-	 * @param bool|null &$isKnown Whether MediaWiki currently thinks this page is known
-	 * @return bool|void True or no return value to continue or false to abort
 	 */
-	public static function onTitleIsAlwaysKnown( $title, &$isKnown ) {
-		if ( $title->isTalkPage() || $title->inNamespace( NS_USER ) ) {
-			$isKnown = true;
+	public static function onLinkTargetIsAlwaysKnownBatch(
+		array $links,
+		array &$isAlwaysKnown
+	): void {
+		foreach ( $links as $index => $link ) {
+			$title = Title::newFromLinkTarget( $link );
+			if ( $title->isTalkPage() || $title->inNamespace( NS_USER ) ) {
+				$isAlwaysKnown[$index] = true;
+			}
 		}
 	}
 
@@ -178,21 +203,6 @@ class Hooks implements
 	}
 
 	/**
-	 * Remove "== Summary ==" from initial file page text.
-	 * @param string $pageText
-	 * @param array $msg Array of header messages
-	 * @param Config $config
-	 * @return void
-	 */
-	public static function onUploadForm_getInitialPageText( string &$pageText, array $msg, Config $config ) {
-		$pageText = str_replace(
-			"== {$msg['filedesc']} ==\n",
-			'',
-			$pageText
-		);
-	}
-
-	/**
 	 * Remove Bucket's sidebar link.
 	 * @param Skin $skin
 	 * @param array &$sidebar
@@ -211,7 +221,7 @@ class Hooks implements
 	 * @param array &$urls Array of URLs to be purged
 	 * @see https://www.mediawiki.org/wiki/Manual:Hooks/HtmlCacheUpdaterAppendUrls
 	 */
-	public static function onHtmlCacheUpdaterAppendUrls( Title $title, int $mode, array &$urls ): void {
+	public static function onHtmlCacheUpdaterAppendUrls( $title, $mode, &$urls ): void {
 		if ( $title->getNamespace() === NS_MAIN && $mode === 0 ) {
 			global $wgServer, $wgScriptPath;
 			$urls[] = "$wgServer$wgScriptPath/api.php?action=query&format=json&list=recentchanges&rcprop=title%7Cids%7Cuser%7Cuserid%7Ctimestamp&rclimit=50&rcshow=!bot&rctype=new%7Cedit&rcnamespace=0";
@@ -231,7 +241,7 @@ class Hooks implements
 		}
 	}
 
-	public function onMediaWikiServices( MediaWikiServices $services ): void {
+	public function onMediaWikiServices( $services ): void {
 		$services->redefineService( 'InterwikiLookup', fn (
 			MediaWikiServices $services
 		): InterwikiLookup => new UTDRInterwikiLookup(
@@ -241,7 +251,7 @@ class Hooks implements
 				[ 'wikiId' => WikiMap::getCurrentWikiId() ],
 			),
 			$services->getContentLanguage(),
-			$services->getMainWANObjectCache(),
+			$services->getWANObjectCache(),
 			$services->getHookContainer(),
 			$services->getConnectionProvider(),
 			$services->getLanguageNameUtils()
@@ -271,7 +281,7 @@ class Hooks implements
 		) );
 	}
 
-	public function onEditFilterMergedContent( IContextSource $context, Content $content, Status $status, string $summary, User $user, bool $minoredit ): bool {
+	public function onEditFilterMergedContent( IContextSource $context, Content $content, Status $status, $summary, User $user, $minoredit ): bool {
 		$blockedEmailRegex = $context->getConfig()->get( 'UTDRBlockedEmailRegex' );
 		if ( !$blockedEmailRegex || !preg_match( $blockedEmailRegex, $user->getEmail() ) ) {
 			return true;

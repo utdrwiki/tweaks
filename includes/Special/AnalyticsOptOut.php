@@ -8,13 +8,16 @@ class AnalyticsOptOut extends FormSpecialPage {
 	public function __construct() {
 		parent::__construct( 'AnalyticsOptOut' );
 	}
-	protected function getDisplayFormat() {
+
+	protected function getDisplayFormat(): string {
 		return 'codex';
 	}
-	protected function preHtml() {
-		$this->getOutput()->addHtml( $this->msg( 'utdr-optout-message' )->parse() );
+
+	protected function preHtml(): string {
+		return $this->msg( 'utdr-optout-message' )->parse();
 	}
-	protected function getFormFields() {
+
+	protected function getFormFields(): array {
 		return [
 			'optout' => [
 				'type' => 'check',
@@ -24,10 +27,13 @@ class AnalyticsOptOut extends FormSpecialPage {
 			],
 		];
 	}
-	protected function postHtml() {
-		$this->getOutput()->addModules( [ 'ext.utdrtweaks.optout.scripts' ] );
+
+	public function execute( $par ): void {
+		parent::execute( $par );
+		$this->getOutput()->addModules( 'ext.utdrtweaks.optout.scripts' );
 	}
-	public function onSubmit( array $data ) {
-		return;
+
+	public function onSubmit( array $data ): false {
+		return false;
 	}
 }
