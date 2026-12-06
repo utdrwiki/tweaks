@@ -82,7 +82,7 @@ class BatchProcessFiles extends Maintenance {
 		if ( is_dir( $backupDir ) ) {
 			wfRecursiveRemoveDir( $backupDir );
 		}
-		if ( !@mkdir( $backupDir, 0777, true ) ) {
+		if ( !mkdir( $backupDir, 0777, true ) && !is_dir( $backupDir ) ) {
 			$this->fatalError( "Failed to create backup directory: $backupDir\n" );
 		}
 
@@ -112,7 +112,7 @@ class BatchProcessFiles extends Maintenance {
 				->where( $conds )
 				->limit( $this->getBatchSize() )
 				->orderBy( 'img_name', SelectQueryBuilder::SORT_ASC )
-				->caller( __METHOD__)
+				->caller( __METHOD__ )
 				->fetchResultSet();
 			foreach ( $res as $row ) {
 				$start = $row->img_name;
@@ -182,7 +182,9 @@ class BatchProcessFiles extends Maintenance {
 		$newSha1 = base_convert( sha1_file( $tempFilePath ), 16, 36, 31 );
 		if ( $oldSha1 === $newSha1 ) {
 			$this->output( "$fileName unchanged after processing; skipping update.\n" );
-			@unlink( $tempFilePath );
+			if ( !unlink( $tempFilePath ) ) {
+				$this->error( "Failed to remove temporary file: $tempFilePath\n" );
+			}
 			return false;
 		}
 		$newSize = filesize( $tempFilePath );
@@ -195,7 +197,7 @@ class BatchProcessFiles extends Maintenance {
 					'img_sha1' => $newSha1,
 					'img_size' => $newSize,
 				] )
-				->where([ 'img_name' => $fileName ])
+				->where( [ 'img_name' => $fileName ] )
 				->caller( __METHOD__ )
 				->execute();
 			$status = $this->repo->quickImport( $tempFilePath, $path );

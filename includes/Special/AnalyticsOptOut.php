@@ -28,11 +28,19 @@ class AnalyticsOptOut extends FormSpecialPage {
 		];
 	}
 
+	/**
+	 * Displays the opt-out form and loads its client-side submission module.
+	 * @param string|null $par Subpage parameter
+	 */
 	public function execute( $par ): void {
 		parent::execute( $par );
 		$this->getOutput()->addModules( 'ext.utdrtweaks.optout.scripts' );
 	}
 
+	/**
+	 * Submits the opt-out choice through the page's client-side script.
+	 * @param array $data Form data
+	 */
 	public function onSubmit( array $data ): false {
 		return false;
 	}

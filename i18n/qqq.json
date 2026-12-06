@@ -1,0 +1,28 @@
+{
+	"@metadata": {
+		"authors": [
+			"Luka Simić"
+		]
+	},
+	"analyticsoptout": "Title of Special:AnalyticsOptOut.",
+	"utdr-desc": "{{desc|name=UTDRTweaks|url=https://undertale.wiki/}}",
+	"utdr-accept-tos": "Registration checkbox label requiring agreement to the Terms of Service.",
+	"utdr-optout": "Label for the analytics opt-out checkbox.",
+	"utdr-optout-error": "Error shown if saving analytics opt-out preferences fails.",
+	"utdr-optout-success": "Confirmation shown after saving analytics opt-out preferences.",
+	"utdr-optout-message": "Explanation shown on the AnalyticsOptOut special page.",
+	"utdr-terms-of-service": "Footer link label for the Terms of Service.",
+	"utdr-privacy-policy": "Footer link label for the privacy policy.",
+	"group-content-moderator": "{{doc-group|content-moderator}}",
+	"group-content-moderator-member": "{{doc-group|content-moderator|member}}",
+	"grouppage-content-moderator": "{{doc-group|content-moderator|page}}",
+	"group-discussions-moderator": "{{doc-group|discussions-moderator}}",
+	"group-discussions-moderator-member": "{{doc-group|discussions-moderator|member}}",
+	"grouppage-discussions-moderator": "{{doc-group|discussions-moderator|page}}",
+	"group-infra": "{{doc-group|infra}}",
+	"group-infra-member": "{{doc-group|infra|member}}",
+	"grouppage-infra": "{{doc-group|infra|page}}",
+	"group-trusted": "{{doc-group|trusted}}",
+	"group-trusted-member": "{{doc-group|trusted|member}}",
+	"grouppage-trusted": "{{doc-group|trusted|page}}"
+}
