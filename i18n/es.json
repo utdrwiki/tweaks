@@ -5,8 +5,6 @@
 		]
 	},
 	"analyticsoptout": "Darse de baja de analíticas",
-	"utdr-category-pages-without-captions": "Páginas con archivos sin leyenda",
-	"utdr-category-pages-without-captions-desc": "Estas páginas incluyen archivos cuyos títulos no están definidos, ni en galerías ni por separado. Visita [[mw:Special:MyLanguage/Help:Images/es|la página de ayuda sobre Imágenes]] para ver cómo agregar leyendas a estos archivos.",
 	"utdr-desc": "Ajustes a MediaWiki para las wikis de Undertale y Deltarune.",
 	"utdr-accept-tos": "<span>Tengo más de 13 años de edad y acepto los [[meta:Terms of Service|Términos de Servicio]] y la [[meta:Privacy Policy|Política de Privacidad]].</span>",
 	"utdr-optout": "Quiero darme de baja de la recolección de mis datos para fines analíticos.",

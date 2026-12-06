@@ -5,8 +5,6 @@
 		]
 	},
 	"analyticsoptout": "Disattiva i dati analitici",
-	"utdr-category-pages-without-captions": "Pagine con didascalie ai file mancanti",
-	"utdr-category-pages-without-captions-desc": "Queste pagine includono file a cui non sono stati impostati didascalie, o all'interno di gallerie o caricati separatamente. Vedi [https://www.mediawiki.org/wiki/Help:Images/it la pagina Help:Immagini] per vedere come aggiungere didascalie a questi file.",
 	"utdr-desc": "Modifiche a MediaWiki per le wiki di Undertale e Deltarune.",
 	"utdr-accept-tos": "<span>Confermo di avere più di 13 anni di età e acconsento ai [[meta:Terms of Service|Termini di Servizio]] e all'[[meta:Privacy Policy|Informativa sulla Privacy]].</span>",
 	"utdr-optout": "Voglio impedire che i miei dati vengano raccolti per fini analitici.",

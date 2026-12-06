@@ -18,7 +18,7 @@
 		"UTDRTweaksNamespaces": "i18n/Namespaces.php"
 	},
 	"requires": {
-		"MediaWiki": ">= 1.44.0"
+		"MediaWiki": ">= 1.47.0"
 	},
 	"AutoloadNamespaces": {
 		"MediaWiki\\Extension\\UTDRTweaks\\": "includes/"
@@ -45,57 +45,34 @@
 	},
 	"Hooks": {
 		"AuthChangeFormFields": "main",
-		"BeforeCreateEchoEvent": "main",
-		"CanonicalNamespaces": "main",
-		"EditFilterMergedContent": "main",
 		"SkinAddFooterLinks": "main",
 		"HtmlCacheUpdaterAppendUrls": "main",
-		"ImageBeforeProduceHTML": "main",
-		"LinkTargetIsAlwaysKnownBatch": "main",
-		"MediaWikiServices": "main",
-		"SelfLinkBegin": "main",
-		"SidebarBeforeOutput": "main",
-		"WantedPages::getQueryInfo": "main",
-		"GetLocalURL": "main"
+		"SidebarBeforeOutput": "main"
 	},
 	"HookHandlers": {
 		"main": {
-			"class": "MediaWiki\\Extension\\UTDRTweaks\\Hooks"
+			"class": "MediaWiki\\Extension\\UTDRTweaks\\Hooks",
+			"services": [
+				"MainConfig"
+			]
 		}
 	},
 	"config_prefix": "wgUTDR",
 	"config": {
-		"BlockedEmailRegex": {
-			"description": "Regular expression determining which emails are blocked from the wiki",
-			"value": null
-		},
-		"DraftNamespace": {
-			"description": "Whether to add a Draft namespace to the wiki",
-			"value": true
-		},
-		"SupportedLanguages": {
-			"description": "List of languages to limit support to",
-			"value": null
-		}
 	},
 	"namespaces": [
 		{
 			"id": 100,
 			"constant": "NS_DRAFT",
 			"name": "Draft",
-			"subpages": true,
-			"conditional": true
+			"subpages": true
 		},
 		{
 			"id": 101,
 			"constant": "NS_DRAFT_TALK",
 			"name": "Draft_talk",
-			"subpages": true,
-			"conditional": true
+			"subpages": true
 		}
-	],
-	"ParsoidModules": [
-		"MediaWiki\\Extension\\UTDRTweaks\\Parsoid\\UTDRParsoidModule"
 	],
 	"manifest_version": 2
 }

@@ -3,87 +3,33 @@ namespace MediaWiki\Extension\UTDRTweaks;
 
 use MediaWiki\Auth\AuthManager;
 use MediaWiki\Cache\Hook\HtmlCacheUpdaterAppendUrlsHook;
-use MediaWiki\Config\ServiceOptions;
-use MediaWiki\Content\Content;
-use MediaWiki\Context\IContextSource;
-use MediaWiki\Extension\AbuseFilter\FilterUser;
-use MediaWiki\Extension\Notifications\Hooks\BeforeCreateEchoEventHook;
-use MediaWiki\Extension\UTDRTweaks\Interwiki\UTDRInterwikiLookup;
-use MediaWiki\Extension\UTDRTweaks\Preferences\UTDRPreferencesFactory;
-use MediaWiki\FileRepo\File\File;
-use MediaWiki\Hook\EditFilterMergedContentHook;
-use MediaWiki\Hook\GetLocalURLHook;
-use MediaWiki\Hook\ImageBeforeProduceHTMLHook;
-use MediaWiki\Hook\LinkTargetIsAlwaysKnownBatchHook;
-use MediaWiki\Hook\MediaWikiServicesHook;
-use MediaWiki\Hook\SelfLinkBeginHook;
+use MediaWiki\Config\Config;
 use MediaWiki\Html\Html;
-use MediaWiki\Interwiki\ClassicInterwikiLookup;
-use MediaWiki\Interwiki\InterwikiLookup;
-use MediaWiki\MediaWikiServices;
-use MediaWiki\Parser\Parser;
-use MediaWiki\Preferences\DefaultPreferencesFactory;
-use MediaWiki\Preferences\PreferencesFactory;
+use MediaWiki\MainConfigNames;
 use MediaWiki\Skin\Hook\SidebarBeforeOutputHook;
 use MediaWiki\Skin\Hook\SkinAddFooterLinksHook;
 use MediaWiki\Skin\Skin;
 use MediaWiki\SpecialPage\Hook\AuthChangeFormFieldsHook;
-use MediaWiki\Specials\Hook\WantedPages__getQueryInfoHook;
-use MediaWiki\Status\Status;
-use MediaWiki\Title\Hook\CanonicalNamespacesHook;
 use MediaWiki\Title\Title;
-use MediaWiki\User\User;
-use MediaWiki\WikiMap\WikiMap;
-use function in_array;
 
 class Hooks implements
 	AuthChangeFormFieldsHook,
-	BeforeCreateEchoEventHook,
-	CanonicalNamespacesHook,
-	EditFilterMergedContentHook,
-	GetLocalURLHook,
 	HtmlCacheUpdaterAppendUrlsHook,
-	ImageBeforeProduceHTMLHook,
-	LinkTargetIsAlwaysKnownBatchHook,
-	MediaWikiServicesHook,
-	SelfLinkBeginHook,
 	SidebarBeforeOutputHook,
-	SkinAddFooterLinksHook,
-	WantedPages__getQueryInfoHook
+	SkinAddFooterLinksHook
 {
-	private const CAPTION_REQUIRED_MEDIA_TYPES = [
-		MEDIATYPE_BITMAP,
-		MEDIATYPE_DRAWING,
-		MEDIATYPE_VIDEO,
-	];
-
-	/**
-	 * Moves all notifications to the 'alert' section, because our skin only
-	 * displays that section.
-	 * @param array $notifications Value of $wgEchoNotifications
-	 * @param array $notificationCategories Value of $wgEchoNotificationCategories
-	 * @param array $notificationIcons Value of $wgEchoNotificationIcons
-	 * @return void
-	 */
-	public static function onBeforeCreateEchoEvent(
-		array &$notifications,
-		array &$notificationCategories,
-		array &$notificationIcons
-	) {
-		foreach ( $notifications as &$notificationConfig ) {
-			$notificationConfig['section'] = 'alert';
-		}
+	public function __construct( private readonly Config $config ) {
 	}
 
 	/**
 	 * Adds a checkbox to the user registration form to accept the Terms of Service.
-	 * @param \MediaWiki\Auth\AuthenticationRequest[] $requests Array of AuthenticationRequests the fields are created from
-	 * @param array $fieldInfo Field information array
-	 * @param array $formDescriptor HTMLForm descriptor. The special key 'weight' can be set to change the order of the fields.
-	 * @param string $action One of the AuthManager::ACTION_* constants
+	 * @param \MediaWiki\Auth\AuthenticationRequest[] $requests
+	 * @param array $fieldInfo
+	 * @param array &$formDescriptor
+	 * @param string $action
 	 * @return void
 	 */
-	public static function onAuthChangeFormFields( $requests, $fieldInfo, &$formDescriptor, $action ): void {
+	public function onAuthChangeFormFields( $requests, $fieldInfo, &$formDescriptor, $action ): void {
 		if ( $action !== AuthManager::ACTION_CREATE ) {
 			return;
 		}
@@ -97,12 +43,43 @@ class Hooks implements
 	}
 
 	/**
-	 * Replace footer with only Terms of Service and Privacy Policy links.
-	 * @param Skin $skin Skin object
-	 * @param string $key Key of the footer link
-	 * @param array $footerlinks Array of footer links
+	 * Purges the recent changes URLs used by the sidebar gadget on the CDN.
+	 * @param Title $title
+	 * @param int $mode
+	 * @param array &$urls
 	 */
-	public static function onSkinAddFooterLinks( Skin $skin, string $key, array &$footerlinks ): void {
+	public function onHtmlCacheUpdaterAppendUrls( $title, $mode, &$urls ): void {
+		if ( $title->getNamespace() === NS_MAIN && $mode === 0 ) {
+			$server = $this->config->get( MainConfigNames::Server );
+			$scriptPath = $this->config->get( MainConfigNames::ScriptPath );
+			$urls[] = "$server$scriptPath/api.php?action=query&format=json&list=recentchanges"
+				. "&rcprop=title%7Cids%7Cuser%7Cuserid%7Ctimestamp&rclimit=50&rcshow=!bot"
+				. "&rctype=new%7Cedit&rcnamespace=0";
+			$urls[] = "$server$scriptPath/api.php?action=query&format=json&generator=recentchanges"
+				. "&grcnamespace=0&grclimit=50&grcshow=!bot&prop=pageimages%7Cinfo"
+				. "&inprop=displaytitle";
+		}
+	}
+
+	/**
+	 * Removes Bucket's sidebar link.
+	 * @param Skin $skin
+	 * @param array &$sidebar
+	 */
+	public function onSidebarBeforeOutput( $skin, &$sidebar ): void {
+		$sidebar['TOOLBOX'] = array_filter(
+			$sidebar['TOOLBOX'],
+			static fn ( $item ) => !isset( $item['id'] ) || $item['id'] !== 'n-bucket'
+		);
+	}
+
+	/**
+	 * Replaces the footer links with Terms of Service and Privacy Policy links.
+	 * @param Skin $skin
+	 * @param string $key
+	 * @param array &$footerlinks
+	 */
+	public function onSkinAddFooterLinks( Skin $skin, string $key, array &$footerlinks ): void {
 		if ( $key === 'places' ) {
 			$footerlinks = [
 				'terms-of-service' => Html::element( 'a', [
@@ -113,193 +90,5 @@ class Hooks implements
 				], $skin->msg( 'utdr-privacy-policy' )->text() ),
 			];
 		}
-	}
-
-	/**
-	 * Fall back to a file's page title whenever an alt text is missing.
-	 * @param $unused Will always be null
-	 * @param Title &$title Title object of the image
-	 * @param File|false &$file File object, or false if it doesn't exist
-	 * @param array &$frameParams Various parameters with special meanings; see documentation in
-	 *   includes/Linker.php for Linker::makeImageLink
-	 * @param array &$handlerParams Various parameters with special meanings; see documentation in
-	 *   includes/Linker.php for Linker::makeImageLink
-	 * @param string|bool &$time Timestamp of file in 'YYYYMMDDHHIISS' string
-	 *   form, or false for current
-	 * @param string &$res Final HTML output, used if you return false
-	 * @param Parser $parser
-	 * @param string &$query Query params for desc URL
-	 * @param string &$widthOption Used by the parser to remember the user preference thumbnailsize
-	 */
-	public function onImageBeforeProduceHTML( $unused, &$title, &$file,
-		&$frameParams, &$handlerParams, &$time, &$res, $parser, &$query, &$widthOption ): void {
-		if ( !isset( $frameParams['alt'] ) && $file ) {
-			$title = $file->getTitle();
-			$frameParams['alt'] = $title ? $title->getText() : "";
-		}
-		if (
-			empty( $frameParams['caption'] ) &&
-			$file &&
-			in_array( $file->getMediaType(), self::CAPTION_REQUIRED_MEDIA_TYPES )
-		) {
-			$parser->addTrackingCategory( 'utdr-category-pages-without-captions' );
-		}
-	}
-
-	/**
-	 * Changes the selflink to a span instead of a link, since it's not actually
-	 * a link.
-	 * @param Title $nt Title object that the link leads to
-	 * @param mixed $html HTML output of the link
-	 * @param mixed $trail Trailing HTML
-	 * @param mixed $prefix Prefix HTML
-	 * @param mixed $ret Return value
-	 * @return bool False to stop processing
-	 */
-	public static function onSelfLinkBegin( $nt, &$html, &$trail, &$prefix, &$ret ): bool {
-		$ret = Html::rawElement( 'span', [
-			'class' => 'mw-selflink selflink'
-		], $prefix . $html ) . $trail;
-		return false;
-	}
-
-
-	/**
-	 * Marks user pages and talk pages as always known, so that they show up
-	 * as blue links instead of red links.
-	 */
-	public static function onLinkTargetIsAlwaysKnownBatch(
-		array $links,
-		array &$isAlwaysKnown
-	): void {
-		foreach ( $links as $index => $link ) {
-			$title = Title::newFromLinkTarget( $link );
-			if ( $title->isTalkPage() || $title->inNamespace( NS_USER ) ) {
-				$isAlwaysKnown[$index] = true;
-			}
-		}
-	}
-
-	/**
-	 * Don't count talk pages as wanted.
-	 * @param \MediaWiki\Specials\SpecialWantedPages $wantedPages
-	 * @param array &$query Query array. See QueryPage::getQueryInfo() for format documentation.
-	 * @return bool|void True or no return value to continue or false to abort
-	 */
-	public static function onWantedPages__getQueryInfo( &$wantedPages, &$query ) {
-		$query['conds'][] = 'lt_namespace % 2 = 0';
-	}
-
-	/**
-	 * Turn more URLs into fancy URLs.
-	 * Taken from GloopTweaks, by TehKittyCat and Jayden.
-	 */
-	public static function onGetLocalURL( $title, &$url, $query ) {
-		global $wgArticlePath, $wgScript;
-		$dbkey = wfUrlencode( $title->getPrefixedDBkey() );
-		if ( $url == "{$wgScript}?title={$dbkey}&{$query}" ) {
-			$url = wfAppendQuery( str_replace( '$1', $dbkey, $wgArticlePath ), $query );
-		}
-	}
-
-	/**
-	 * Remove Bucket's sidebar link.
-	 * @param Skin $skin
-	 * @param array &$sidebar
-	 */
-	public function onSidebarBeforeOutput( $skin, &$sidebar ): void {
-		$sidebar['TOOLBOX'] = array_filter(
-			$sidebar['TOOLBOX'],
-			fn( $item ) => !isset( $item['id'] ) || $item['id'] !== 'n-bucket'
-		);
-	}
-
-	/**
-	 * Purges the recent changes URLs used by the sidebar gadget on the CDN.
-	 * @param Title $title The title of the page that was updated
-	 * @param int $mode Whether this was a result of a LinksUpdate
-	 * @param array &$urls Array of URLs to be purged
-	 * @see https://www.mediawiki.org/wiki/Manual:Hooks/HtmlCacheUpdaterAppendUrls
-	 */
-	public static function onHtmlCacheUpdaterAppendUrls( $title, $mode, &$urls ): void {
-		if ( $title->getNamespace() === NS_MAIN && $mode === 0 ) {
-			global $wgServer, $wgScriptPath;
-			$urls[] = "$wgServer$wgScriptPath/api.php?action=query&format=json&list=recentchanges&rcprop=title%7Cids%7Cuser%7Cuserid%7Ctimestamp&rclimit=50&rcshow=!bot&rctype=new%7Cedit&rcnamespace=0";
-			$urls[] = "$wgServer$wgScriptPath/api.php?action=query&format=json&generator=recentchanges&grcnamespace=0&grclimit=50&grcshow=!bot&prop=pageimages%7Cinfo&inprop=displaytitle";
-		}
-	}
-
-	/**
-	 * Conditionally adds a Draft namespace to the wiki.
-	 * @param string[] &$namespaces Array of namespace numbers with corresponding canonical names
-	 * @return bool|void True or no return value to continue or false to abort
-	 */
-	public function onCanonicalNamespaces( &$namespaces ) {
-		if ( MediaWikiServices::getInstance()->getMainConfig()->get( 'UTDRDraftNamespace' ) ) {
-			$namespaces[100] = 'Draft';
-			$namespaces[101] = 'Draft_talk';
-		}
-	}
-
-	public function onMediaWikiServices( $services ): void {
-		$services->redefineService( 'InterwikiLookup', fn (
-			MediaWikiServices $services
-		): InterwikiLookup => new UTDRInterwikiLookup(
-			new ServiceOptions(
-				ClassicInterwikiLookup::CONSTRUCTOR_OPTIONS,
-				$services->getMainConfig(),
-				[ 'wikiId' => WikiMap::getCurrentWikiId() ],
-			),
-			$services->getContentLanguage(),
-			$services->getWANObjectCache(),
-			$services->getHookContainer(),
-			$services->getConnectionProvider(),
-			$services->getLanguageNameUtils()
-		) );
-		$services->redefineService( 'PreferencesFactory', fn (
-			MediaWikiServices $services
-		): PreferencesFactory => new UTDRPreferencesFactory(
-			$services->getMainConfig()->get( 'UTDRSupportedLanguages' ),
-			new ServiceOptions(
-				DefaultPreferencesFactory::CONSTRUCTOR_OPTIONS,
-				$services->getMainConfig()
-			),
-			$services->getContentLanguage(),
-			$services->getAuthManager(),
-			$services->getLinkRendererFactory()->create(),
-			$services->getNamespaceInfo(),
-			$services->getPermissionManager(),
-			$services->getLanguageConverterFactory()->getLanguageConverter(),
-			$services->getLanguageNameUtils(),
-			$services->getHookContainer(),
-			$services->getUserOptionsManager(),
-			$services->getLanguageConverterFactory(),
-			$services->getParserFactory(),
-			$services->getSkinFactory(),
-			$services->getUserGroupManager(),
-			$services->getSignatureValidatorFactory()
-		) );
-	}
-
-	public function onEditFilterMergedContent( IContextSource $context, Content $content, Status $status, $summary, User $user, $minoredit ): bool {
-		$blockedEmailRegex = $context->getConfig()->get( 'UTDRBlockedEmailRegex' );
-		if ( !$blockedEmailRegex || !preg_match( $blockedEmailRegex, $user->getEmail() ) ) {
-			return true;
-		}
-		$status->fatal( 'abusefilter-disallowed', 'Vandalism' );
-		$services = MediaWikiServices::getInstance();
-		$services->getBlockUserFactory()->newBlockUser(
-			$user,
-			$services->getService( FilterUser::SERVICE_NAME )->getAuthority(),
-			'infinite',
-			'Vandalism',
-			[
-				'isHardBlock' => true,
-				'isAutoblocking' => true,
-				'isCreateAccountBlocked' => true,
-				'isUserTalkEditBlocked' => true,
-			]
-		)->placeBlockUnsafe();
-		return false;
 	}
 }

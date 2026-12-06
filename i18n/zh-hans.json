@@ -5,8 +5,6 @@
 		]
 	},
 	"analyticsoptout": "退出数据统计",
-	"utdr-category-pages-without-captions": "未添加说明的页面",
-	"utdr-category-pages-without-captions-desc": "这些页面中包含了未添加说明的文件，可能出现在图片库或是单独插入时。请参考 [[mw:Special:MyLanguage/Help:Images|图像使用帮助]] 学习如何添加说明。",
 	"utdr-desc": "用于优化 Undertale 和 Deltarune Wiki 的 MediaWiki 扩展。",
 	"utdr-accept-tos": "<span>我已年满 13 岁，并同意 [[meta:Terms of Service|服务条款]] 和 [[meta:Privacy Policy|隐私政策]]。</span>",
 	"utdr-optout": "我希望退出数据收集与分析。",

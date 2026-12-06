@@ -5,8 +5,6 @@
 		]
 	},
 	"analyticsoptout": "Отказаться от аналитики",
-	"utdr-category-pages-without-captions": "Страницы с отсутствующими подписями к файлам",
-	"utdr-category-pages-without-captions-desc": "На этих страницах есть файлы без подписей — как в галереях, так и отдельные. См. [[mw:Special:MyLanguage/Help:Images|страницу справки по изображениям]], чтобы узнать, как добавлять подписи к таким файлам.",
 	"utdr-desc": "Доработки MediaWiki для Undertale и Deltarune Вики.",
 	"utdr-accept-tos": "<span>Мне больше 13 лет и я соглашаюсь с [[meta:Terms of Service|условиями использования]] и [[meta:Privacy Policy|политикой конфиденциальности]].</span>",
 	"utdr-optout": "Я хочу отказаться от сбора моих данных в аналитических целях.",

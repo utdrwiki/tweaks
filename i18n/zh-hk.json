@@ -5,8 +5,6 @@
 		]
 	},
 	"analyticsoptout": "唔參與分析追蹤",
-	"utdr-category-pages-without-captions": "冇說明嘅文件頁",
-	"utdr-category-pages-without-captions-desc": "呢啲頁入面有啲文件冇加說明，可能係圖庫入面或者單獨插入。你可以睇下 [[mw:Special:MyLanguage/Help:Images|圖片幫助頁]]，學下點加返說明。",
 	"utdr-desc": "用嚟優化 Undertale 同 Deltarune Wiki 嘅 MediaWiki 擴充功能。",
 	"utdr-accept-tos": "<span>我已經超過 13 歲，並同意 [[meta:Terms of Service|使用條款]] 同 [[meta:Privacy Policy|私隱政策]]。</span>",
 	"utdr-optout": "我唔想我嘅數據畀人收集做分析用途。",
