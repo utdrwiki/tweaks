@@ -1,0 +1,68 @@
+name: Lint and test
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    name: "PHPUnit: MW ${{ matrix.mw }}, PHP ${{ matrix.php }}"
+    strategy:
+      matrix:
+        include:
+          - mw: 'REL1_47'
+            php: 8.4
+          - mw: 'master'
+            php: 8.4
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mediawiki
+    steps:
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, intl, ast
+          coverage: xdebug
+          tools: composer
+      - name: Check out MediaWiki
+        uses: actions/checkout@v4
+        with:
+          repository: wikimedia/mediawiki
+          ref: ${{ matrix.mw }}
+          path: mediawiki
+          submodules: recursive
+      - name: Check out UTDRTweaks
+        uses: actions/checkout@v4
+        with:
+          path: mediawiki/extensions/UTDRTweaks
+      - name: Composer update (MediaWiki)
+        run: composer update
+      - name: Install the wiki
+        run: maintenance/run install --dbtype sqlite --dbuser root --dbname mw --dbpath "$(pwd)" --pass AdminPassword WikiName AdminUser
+      - name: Configure the wiki
+        run: printf '\nwfLoadExtension( "UTDRTweaks" );\n' >> LocalSettings.php
+      - name: Run update.php
+        run: maintenance/run update --quick
+      - name: Composer update (extension)
+        run: composer update
+        working-directory: mediawiki/extensions/UTDRTweaks
+      - name: Run phpcs
+        run: composer test
+        working-directory: mediawiki/extensions/UTDRTweaks
+      - name: Run phan
+        run: composer phan
+        working-directory: mediawiki/extensions/UTDRTweaks
+      - name: Run localization checks
+        run: npm ci && npm test
+        working-directory: mediawiki/extensions/UTDRTweaks
+      - name: Run PHPUnit
+        run: |
+          XDEBUG_MODE=coverage composer phpunit:entrypoint -- \
+            --no-configuration \
+            --bootstrap tests/phpunit/bootstrap.php \
+            --coverage-filter extensions/UTDRTweaks/includes \
+            --group UTDRTweaks \
+            extensions/UTDRTweaks/tests/phpunit/unit \
+            --coverage-text
