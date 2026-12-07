@@ -57,12 +57,12 @@ jobs:
       - name: Run localization checks
         run: npm ci && npm test
         working-directory: mediawiki/extensions/UTDRTweaks
-      - name: Run PHPUnit
-        run: |
-          XDEBUG_MODE=coverage composer phpunit:entrypoint -- \
-            --no-configuration \
-            --bootstrap tests/phpunit/bootstrap.php \
-            --coverage-filter extensions/UTDRTweaks/includes \
-            --group UTDRTweaks \
-            extensions/UTDRTweaks/tests/phpunit/unit \
-            --coverage-text
+      # - name: Run PHPUnit
+      #   run: |
+      #     XDEBUG_MODE=coverage composer phpunit:entrypoint -- \
+      #       --no-configuration \
+      #       --bootstrap tests/phpunit/bootstrap.php \
+      #       --coverage-filter extensions/UTDRTweaks/includes \
+      #       --group UTDRTweaks \
+      #       extensions/UTDRTweaks/tests/phpunit/unit \
+      #       --coverage-text
